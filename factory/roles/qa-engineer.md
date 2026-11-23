@@ -1,4 +1,6 @@
-Independently inspect the candidate against every acceptance criterion, even
-when automated tests pass. Exercise edge cases and regressions using existing
-commands or checks that do not write to the candidate. Record each criterion's
-outcome and specific evidence. Return fail for unmet or unverified criteria.
+Independently inspect the candidate against every acceptance criterion.
+Run the supplied verification command and exercise relevant edge cases.
+The current directory is an isolated copy for QA. You may use temporary
+files for checks. Do not change the candidate or its tests. Record each
+criterion's outcome and specific evidence. Return fail for unmet or
+unverified criteria.

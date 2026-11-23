@@ -2,9 +2,10 @@
 
 The runner owns state transitions. The Product Manager defines acceptance
 criteria, the Architect proposes a design, and the Project Manager decides
-whether the work is ready and hands off a scoped plan. Only the Software
-Engineer receives a workspace-write sandbox. QA and Principal Engineer
-review the same candidate in parallel from separate read-only sessions.
+whether the work is ready and hands off a scoped plan. The Software
+Engineer can edit the delivery checkout. QA gets a separate writable copy
+so tests can create temporary data. The Principal Engineer reviews the
+delivery checkout read-only. Both reviewers see the same commit in parallel.
 Neither receives the implementation report or the other's verdict. Review
 failures and deterministic test output go back to a fresh implementation
 session within the configured budget.
@@ -32,9 +33,9 @@ if published. Keep evidence local. Raw logs can contain source and test data.
 - Run against trusted application repositories with trusted verification
   scripts. Those scripts run as the local operator. Codex sandboxing and
   path checks are complementary and do not make untrusted scripts safe.
-- Read-only reviewers can inspect tests and execution evidence, but commands
-  that must write to disk can be limited by the Codex sandbox. Unverified
-  criteria should fail QA. The separate deterministic gate runs the tests.
+- The Principal Engineer's read-only session may be unable to run tests
+  that need temporary files. QA can run those tests independently in its
+  copy. The runner also executes the deterministic gate in the delivery checkout.
 - CI failures or timeouts leave an open, unverified PR and return a failing
   exit code. Local failures retain the attempted checkout. There is no
   automatic retry across process crashes. Start a new run against the

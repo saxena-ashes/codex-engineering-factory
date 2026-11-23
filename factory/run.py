@@ -52,7 +52,7 @@ class Run:
         with (self.evidence / "progress.log").open("a") as log:
             log.write(line + "\n")
 
-    def start_agent(self, role, label, context, *, write=False):
+    def start_agent(self, role, label, context, *, write=False, checkout=None):
         self.log(f"Starting {label}")
         report = self.evidence / f"{label}.json"
         rules = (HERE / "roles" / f"{role}.md").read_text()
@@ -83,7 +83,7 @@ Task data:
         with (self.evidence / f"{label}.jsonl").open("w") as events:
             with (self.evidence / f"{label}.stderr").open("w") as errors:
                 result = subprocess.run(
-                    cmd, cwd=self.checkout, input=prompt, text=True,
+                    cmd, cwd=checkout or self.checkout, input=prompt, text=True,
                     stdout=events, stderr=errors, timeout=600,
                 )
         if result.returncode:
@@ -139,7 +139,7 @@ Task data:
             raise Stop("Implementation changed Git branch or HEAD")
         # Only the disposable checkout is cleaned. Ignored files must never
         # influence the candidate that QA or the deterministic gate sees.
-        git(checkout, "clean", "-ffdx")
+        git(checkout, "clean", "-ffX")
         git(checkout, "add", "-A")
         changes = command(
             ["git", "diff", "--cached", "--no-renames", "--name-only", "-z", baseline],
@@ -191,14 +191,29 @@ Task data:
                 key: context[key] for key in ("baseline", "requirements", "design", "verification")
             }
             review_context["candidate"] = candidate
+            qa_checkout = self.evidence / f"qa-checkout-{attempt}"
+            git(self.checkout, "clone", "--no-local", "--single-branch", str(self.checkout), str(qa_checkout))
+            git(qa_checkout, "remote", "remove", "origin")
+            if git(qa_checkout, "rev-parse", "HEAD") != candidate:
+                raise Stop("QA checkout is on the wrong candidate")
             with ThreadPoolExecutor(max_workers=2) as pool:
                 reviews = [
-                    pool.submit(self.start_agent, role, f"{role}-{attempt}", review_context)
-                    for role in ("qa-engineer", "principal-engineer")
+                    pool.submit(
+                        self.start_agent, "qa-engineer", f"qa-engineer-{attempt}",
+                        review_context, write=True, checkout=qa_checkout,
+                    ),
+                    pool.submit(
+                        self.start_agent, "principal-engineer", f"principal-engineer-{attempt}",
+                        review_context,
+                    ),
                 ]
                 qa, principal = [
                     self.record(review.result(), require_pass=False) for review in reviews
                 ]
+            if git(qa_checkout, "status", "--porcelain", "--untracked-files=no") or git(
+                qa_checkout, "rev-parse", "HEAD"
+            ) != candidate:
+                raise Stop("QA altered its copy of the candidate")
             passed, output = self.verify(f"verify-{attempt}")
             if git(self.checkout, "status", "--porcelain") or git(
                 self.checkout, "rev-parse", "HEAD"
@@ -318,8 +333,8 @@ def main():
             runner.publish(args.publish, branch, baseline, result, args.ci_timeout)
         runner.log("Complete")
         return 0
-    except (RuntimeError, OSError, ValueError, KeyError, subprocess.TimeoutExpired) as error:
-        line = f"Stopped: {error}"
+    except (RuntimeError, OSError, ValueError, KeyError, subprocess.TimeoutExpired, KeyboardInterrupt) as error:
+        line = f"Stopped: {error or type(error).__name__}"
         with (evidence / "progress.log").open("a") as log:
             log.write(line + "\n")
         print(line, file=sys.stderr)
