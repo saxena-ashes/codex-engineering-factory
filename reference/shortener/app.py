@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from pydantic import BaseModel, HttpUrl
 
 
@@ -85,7 +85,7 @@ def create_app(database: Optional[Path] = None) -> FastAPI:
         with closing(sqlite3.connect(database)) as connection:
             row = connection.execute("SELECT url FROM links WHERE code = ?", (code,)).fetchone()
         if row is None:
-            raise HTTPException(404, "Link not found")
+            return PlainTextResponse("Not Found", status_code=404)
         return RedirectResponse(row[0], status_code=302)
 
     return app
