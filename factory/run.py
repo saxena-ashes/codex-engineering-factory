@@ -139,7 +139,7 @@ Task data:
             raise Stop("Implementation changed Git branch or HEAD")
         # Only the disposable checkout is cleaned. Ignored files must never
         # influence the candidate that QA or the deterministic gate sees.
-        git(checkout, "clean", "-fdx")
+        git(checkout, "clean", "-ffdx")
         git(checkout, "add", "-A")
         changes = command(
             ["git", "diff", "--cached", "--no-renames", "--name-only", "-z", baseline],
