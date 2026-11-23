@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "properties": {
+    "status": {"type": "string", "enum": ["pass", "fail", "escalate"]},
+    "summary": {"type": "string"},
+    "details": {"type": "array", "items": {"type": "string"}}
+  },
+  "required": ["status", "summary", "details"],
+  "additionalProperties": false
+}

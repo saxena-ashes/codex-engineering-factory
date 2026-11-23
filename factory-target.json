@@ -1,0 +1,8 @@
+{
+  "base": "main",
+  "verify": ["./reference/verify"],
+  "writable": ["reference/shortener/", "reference/tests/"],
+  "protected_existing": ["reference/tests/"],
+  "remediation_limit": 2,
+  "checks": ["verify"]
+}

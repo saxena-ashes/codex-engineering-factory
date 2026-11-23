@@ -1,0 +1,5 @@
+.venv/
+.factory-runs/
+__pycache__/
+*.pyc
+*.sqlite3
